@@ -1,0 +1,46 @@
+# DHCP + DNS MITM 实验配置
+# 复制为 lab.conf 后按自己的环境修改；lab.sh 会自动读取。
+#
+#   cp lab.conf.example lab.conf
+#   ./lab.sh doctor
+#   sudo ./lab.sh setup
+#
+# 注意：lab.conf 由 lab.sh 以 root 读取，请只写入可信内容。
+
+# 攻击机对外网卡（留空则自动取默认路由网卡）
+IFACE=eth0
+
+# 目标 Win10（只服务这个 MAC，避免影响同网段其他设备）
+TARGET_MAC=00:0c:29:fd:4e:8f
+
+# 分配给目标的 IPv4 地址（必须在同一网段且未被占用）
+TARGET_IP=192.168.80.60
+
+# 下发的默认网关（DHCP option 3）
+#   注释/留空 = Kali，做完整网关 MITM（需要 ip_forward + NAT + FORWARD 规则）
+#   设为真实网关 = 只劫持 DNS，目标出网不经过 Kali，最稳定
+# DHCP_GATEWAY=192.168.80.2
+
+# DHCP 地址池（建议与 VMware NAT 自带池 128-254 错开）
+POOL_START=192.168.80.60
+POOL_END=192.168.80.99
+
+# 钓鱼域名：该域名及其子域会被解析到 Kali
+PHISH_DOMAIN=baidu.com
+
+# 额外劫持的域（可选，空格分隔）
+# www.baidu.com 的 CNAME 目标是 www.a.shifen.com，劫持它可防止 CNAME 链绕过
+EXTRA_SPOOF_DOMAINS=shifen.com
+
+# 上游 DNS（非钓鱼域名正常转发）
+UPSTREAM_DNS_1=114.114.114.114
+UPSTREAM_DNS_2=223.5.5.5
+
+# dnsmasq 降权用户
+KALI_USER=kali
+
+# 可选：强制指定 Kali IP（留空则自动从 IFACE 获取）
+# KALI_IP=192.168.80.135
+
+# 可选：自定义证书 CN/SAN 用的主域名（一般不用改）
+# CERT_CN=www.baidu.com

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DHCP / DNS MITM Lab</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">◈</span>
+    <div>
+      <h1>DHCP / DNS MITM Lab</h1>
+      <p class="muted">授权隔离实验控制台</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="clock" class="muted"></span>
+    <a class="btn ghost small" href="/logout">退出</a>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="dashboard">概览</button>
+  <button class="tab" data-tab="config">配置</button>
+  <button class="tab" data-tab="clones">克隆</button>
+  <button class="tab" data-tab="leases">租约</button>
+  <button class="tab" data-tab="credentials">凭据</button>
+  <button class="tab" data-tab="logs">日志</button>
+</nav>
+
+<main>
+  <!-- 概览 -->
+  <section class="panel active" id="panel-dashboard">
+    <div class="status-grid">
+      <div class="card status-card" id="card-dns">
+        <div class="status-head"><span class="dot" id="dot-dns"></span><h2>DHCP / DNS</h2></div>
+        <p class="status-value" id="status-dns">检测中...</p>
+        <p class="muted" id="status-dns-detail">dnsmasq · UDP 53/67</p>
+      </div>
+      <div class="card status-card" id="card-phish">
+        <div class="status-head"><span class="dot" id="dot-phish"></span><h2>钓鱼 Web</h2></div>
+        <p class="status-value" id="status-phish">检测中...</p>
+        <p class="muted" id="status-phish-detail">HTTP 80 · HTTPS 443</p>
+      </div>
+      <div class="card status-card">
+        <div class="status-head"><span class="dot" id="dot-target"></span><h2>目标租约</h2></div>
+        <p class="status-value" id="status-target">检测中...</p>
+        <p class="muted" id="status-target-detail">等待目标获取地址</p>
+      </div>
+      <div class="card status-card">
+        <div class="status-head"><span class="dot" id="dot-gateway"></span><h2>网关模式</h2></div>
+        <p class="status-value" id="status-gateway">检测中...</p>
+        <p class="muted" id="status-gateway-detail">DHCP option 3 / 6</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>快捷操作</h2>
+        <span class="muted small" id="last-updated"></span>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btn-start">启动服务</button>
+        <button class="btn danger" id="btn-stop">停止服务</button>
+        <button class="btn" id="btn-restart">重启服务</button>
+        <button class="btn warn" id="btn-starve">耗尽 VMware DHCP 池</button>
+      </div>
+      <p class="muted small" id="starve-status"></p>
+      <pre class="output hidden" id="action-output"></pre>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>目标信息</h2>
+        <div id="target-info" class="kv"></div>
+      </div>
+      <div class="card">
+        <h2>当前配置</h2>
+        <div id="config-summary" class="kv"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 配置 -->
+  <section class="panel" id="panel-config">
+    <div class="card">
+      <div class="card-head">
+        <h2>实验配置</h2>
+        <button class="btn ghost small" id="btn-reload-config">重新加载</button>
+      </div>
+      <p class="muted small">修改后点击“保存并重启”生效。DHCP_GATEWAY 留空表示用 Kali 做网关（完整 MITM）；填真实网关（如 192.168.80.2）则只劫持 DNS。</p>
+      <form id="config-form" class="form-grid" autocomplete="off">
+        <label>网卡 IFACE<input name="IFACE" placeholder="eth0"></label>
+        <label>目标 MAC<input name="TARGET_MAC" placeholder="00:0c:29:fd:4e:8f"></label>
+        <label>分配给目标的 IP<input name="TARGET_IP" placeholder="192.168.80.60"></label>
+        <label>默认网关 DHCP_GATEWAY<input name="DHCP_GATEWAY" placeholder="留空 = Kali；192.168.80.2 = 仅 DNS 劫持"></label>
+        <label>地址池开始<input name="POOL_START" placeholder="192.168.80.60"></label>
+        <label>地址池结束<input name="POOL_END" placeholder="192.168.80.99"></label>
+        <label>钓鱼域名<input name="PHISH_DOMAIN" placeholder="baidu.com"></label>
+        <label>额外劫持域<input name="EXTRA_SPOOF_DOMAINS" placeholder="shifen.com"></label>
+        <label>上游 DNS 1<input name="UPSTREAM_DNS_1" placeholder="114.114.114.114"></label>
+        <label>上游 DNS 2<input name="UPSTREAM_DNS_2" placeholder="223.5.5.5"></label>
+        <label>dnsmasq 用户<input name="KALI_USER" placeholder="kali"></label>
+        <span></span>
+      </form>
+      <div class="actions">
+        <button class="btn primary" id="btn-save">保存</button>
+        <button class="btn" id="btn-save-restart">保存并重启</button>
+        <span class="msg" id="config-msg"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 克隆 -->
+  <section class="panel" id="panel-clones">
+    <div class="card">
+      <div class="card-head">
+        <h2>克隆目标站点前端</h2>
+        <span class="muted small">静态资源 · 表单回传 Kali</span>
+      </div>
+      <p class="muted small">
+        输入域名或 URL，自动抓取首页和静态资源。默认移除原始 JS 并注入表单捕获脚本；
+        对完全依赖 JS 渲染的站点可能不完整。仅用于授权的隔离实验环境。
+      </p>
+      <div class="clone-form">
+        <input id="clone-url" placeholder="https://www.example.com 或 example.com" autocomplete="off" spellcheck="false">
+        <label class="toggle"><input type="checkbox" id="clone-keep-scripts"> 保留原始 JS（不推荐）</label>
+        <button class="btn primary" id="btn-clone">开始克隆</button>
+      </div>
+      <p class="msg" id="clone-status"></p>
+      <pre class="output hidden" id="clone-output"></pre>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>已克隆站点</h2>
+        <div class="clone-active-row">
+          <span class="muted small" id="active-clone-info"></span>
+          <button class="btn ghost small" id="btn-clone-deactivate">恢复内置页面</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="clones-table"></table></div>
+    </div>
+  </section>
+
+  <!-- 租约 -->
+  <section class="panel" id="panel-leases">
+    <div class="card">
+      <div class="card-head"><h2>DHCP 租约</h2><span class="muted small" id="lease-count"></span></div>
+      <div class="table-wrap"><table id="leases-table"></table></div>
+    </div>
+  </section>
+
+  <!-- 凭据 -->
+  <section class="panel" id="panel-credentials">
+    <div class="card">
+      <div class="card-head">
+        <h2>捕获的凭据</h2>
+        <label class="toggle"><input type="checkbox" id="show-passwords"> 显示密码</label>
+      </div>
+      <p class="muted small">仅来自本实验钓鱼页的提交，保存在 <code>logs/credentials.log</code>。请勿上传或公开。</p>
+      <div class="table-wrap"><table id="credentials-table"></table></div>
+      <div class="actions">
+        <button class="btn danger small" id="btn-clear-creds">清空凭据日志</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 日志 -->
+  <section class="panel" id="panel-logs">
+    <div class="card">
+      <div class="card-head">
+        <h2>实时日志</h2>
+        <div class="log-controls">
+          <select id="log-select">
+            <option value="dnsmasq">dnsmasq（DHCP/DNS）</option>
+            <option value="access">HTTP 访问</option>
+            <option value="server">钓鱼 Web</option>
+            <option value="web">控制台</option>
+          </select>
+          <label class="toggle"><input type="checkbox" id="log-follow" checked> 自动刷新</label>
+          <button class="btn ghost small" id="btn-log-refresh">刷新</button>
+        </div>
+      </div>
+      <pre class="log-view" id="log-view">加载中...</pre>
+    </div>
+  </section>
+</main>
+
+<footer class="footer muted small">仅用于授权的隔离实验环境 · DHCP / DNS MITM Lab</footer>
+<div class="toast hidden" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

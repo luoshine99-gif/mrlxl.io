@@ -1,0 +1,15 @@
+# 运行时生成，不入库
+lab.conf
+
+logs/*
+run/*
+clones/*
+certs/*
+
+!logs/.gitkeep
+!run/.gitkeep
+!clones/.gitkeep
+!certs/.gitkeep
+
+__pycache__/
+*.pyc
