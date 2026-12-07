@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARP 欺骗实验控制台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◈</span>
+      <div>
+        <h1>ARP 欺骗实验控制台</h1>
+        <p class="sub">授权隔离实验环境 · 仅本机 127.0.0.1 访问</p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <span id="fwBadge" class="chip">IP转发: ?</span>
+      <span id="statusPill" class="pill idle">● 空闲</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- 环境识别 -->
+    <section class="card span2">
+      <div class="card-head">
+        <h2>① 环境识别</h2>
+        <button id="btnEnv" class="btn ghost sm">重新检测</button>
+      </div>
+      <div class="env-row">
+        <label>网卡
+          <select id="ifaceSel"></select>
+        </label>
+        <div class="kv"><span class="k">本机 IP</span><span id="localIp" class="v mono">-</span></div>
+        <div class="kv"><span class="k">本机 MAC</span><span id="localMac" class="v mono">-</span></div>
+        <div class="kv"><span class="k">网关 IP</span><span id="gwIp" class="v mono">-</span></div>
+        <div class="kv"><span class="k">网关 MAC</span><span id="gwMac" class="v mono">-</span></div>
+        <div class="kv"><span class="k">网段</span><span id="subnet" class="v mono">-</span></div>
+      </div>
+    </section>
+
+    <!-- 主机发现 -->
+    <section class="card span2">
+      <div class="card-head">
+        <h2>② 局域网主机发现</h2>
+        <button id="btnScan" class="btn ghost sm">扫描局域网</button>
+      </div>
+      <div id="scanHint" class="hint">点击「扫描局域网」自动发现同网段主机；也可在下方手动填写目标 IP。</div>
+      <div class="table-wrap">
+        <table id="hostTable">
+          <thead><tr><th>IP 地址</th><th>MAC 地址</th><th>角色</th><th></th></tr></thead>
+          <tbody><tr><td colspan="4" class="empty">尚未扫描</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 攻击控制 -->
+    <section class="card span2">
+      <div class="card-head"><h2>③ 攻击控制</h2></div>
+      <div class="ctrl-row">
+        <label class="field">目标 IP
+          <input id="targetIp" class="mono" placeholder="例如 192.168.80.142" autocomplete="off">
+        </label>
+        <label class="field">网关 IP
+          <input id="gwInput" class="mono" placeholder="自动检测" autocomplete="off">
+        </label>
+        <label class="field narrow">自动停止(秒)
+          <input id="autoStop" type="number" min="0" value="300" title="0 表示不自动停止">
+        </label>
+      </div>
+      <div class="btn-row">
+        <button id="btnStart" class="btn danger">⚡ 一键开始欺骗</button>
+        <button id="btnStop" class="btn success" disabled>⟲ 停止并还原</button>
+      </div>
+      <p class="warn">⚠ 仅用于您已获授权的隔离实验环境。启动后请勿随意关闭终端；停止/退出会自动发送真实 MAC 还原报文。</p>
+    </section>
+
+    <!-- 实时监控 -->
+    <section class="card span2">
+      <div class="card-head">
+        <h2>④ 实时监控</h2>
+        <span id="elapsed" class="muted">已运行 0s</span>
+      </div>
+      <div class="tiles">
+        <div class="tile"><div class="tile-num" id="stSpoof">0</div><div class="tile-lbl">伪造 ARP 包</div></div>
+        <div class="tile alert"><div class="tile-num" id="stAlerts">0</div><div class="tile-lbl">检测告警</div></div>
+        <div class="tile"><div class="tile-num" id="stFlows">0</div><div class="tile-lbl">目标流量</div></div>
+        <div class="tile"><div class="tile-num" id="stDns">0</div><div class="tile-lbl">DNS 查询</div></div>
+        <div class="tile"><div class="tile-num" id="stTcp">0</div><div class="tile-lbl">TCP</div></div>
+        <div class="tile"><div class="tile-num" id="stIcmp">0</div><div class="tile-lbl">ICMP</div></div>
+      </div>
+      <div class="split">
+        <div class="logbox">
+          <div class="loghead">检测告警 <span id="alertCnt" class="muted"></span></div>
+          <div id="alertLog" class="log"><div class="empty">暂无告警</div></div>
+        </div>
+        <div class="logbox">
+          <div class="loghead">可疑 / 被劫持流量</div>
+          <div id="flowLog" class="log"><div class="empty">暂无流量</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    本工具仅用于网络安全教学与防御研究，请在获得授权的隔离环境中使用。
+  </footer>
+
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

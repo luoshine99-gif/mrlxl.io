@@ -12,6 +12,7 @@
 | 工具 | 说明 | 状态 |
 | --- | --- | --- |
 | [mitm-lab](mitm-lab/) | 基于 dnsmasq 的 DHCP + DNS 中间人实验台，含钓鱼页、站点前端克隆、Web 图形控制台 | 可用 |
+| [arp-spoof-web](arp-spoof-web/) | 基于 Flask 的 ARP 欺骗实验 Web 控制台，含主机发现、一键双向欺骗、实时检测与自动还原 | 可用 |
 
 ### mitm-lab
 
@@ -32,6 +33,24 @@ cd mitm-lab
 ```
 
 详细说明见 [mitm-lab/README.md](mitm-lab/README.md)。
+
+### arp-spoof-web
+
+- 环境识别：自动填充网卡、本机 IP/MAC、网关与网段
+- 主机发现：ARP 扫描同网段在线主机，一键设为目标
+- 一键双向欺骗：同时毒化受害机与网关的 ARP 缓存，自动开启 IP 转发
+- 实时监控：伪造包统计、IP-MAC 冲突告警、被劫持流量（DNS/TCP/ICMP）
+- 安全还原：停止/退出时发送真实 MAC 纠正报文并关闭 IP 转发，仅监听 127.0.0.1
+
+快速开始（需要 root）：
+
+```bash
+cd arp-spoof-web
+sudo bash start.sh        # 默认 8080
+sudo bash selftest.sh     # 端到端自测
+```
+
+详细说明见 [arp-spoof-web/README.md](arp-spoof-web/README.md)。
 
 ## 目录约定
 
